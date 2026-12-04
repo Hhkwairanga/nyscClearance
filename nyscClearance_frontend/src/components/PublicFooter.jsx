@@ -12,7 +12,7 @@ const companyLinks = [
   ['FAQ', '/#faq'],
 ]
 
-const CONTACT_EMAIL = 'admin@sahabs.tech'
+const CONTACT_EMAIL = 'admin@sahaabs.com'
 const CONTACT_PHONE = '+2347082505053'
 
 export default function PublicFooter(){

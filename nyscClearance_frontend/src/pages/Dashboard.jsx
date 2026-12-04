@@ -12,6 +12,7 @@ import MapPicker from '../components/MapPicker'
 import GeofencePicker from '../components/GeofencePicker'
 import { Bar, Doughnut, Line } from 'react-chartjs-2'
 import AutoFadeAlert from '../components/AutoFadeAlert'
+import PopupCard from '../components/PopupCard'
 import thankYouAudio from '../assets/thank_you_message.mp3'
 import {
   BarChart3,
@@ -964,9 +965,6 @@ export default function Dashboard(){
       // Hide preview while applying to keep focus on the loading screen.
       if(kind === 'structure') setStructureImportPreview(null)
       else setCorperImportPreview(null)
-      // Close the modal immediately so the user only sees the loading screen.
-      if(kind === 'structure') setShowStructureImport(false)
-      else setShowCorperImport(false)
       setLoadingOverlay({
         title: 'Applying import…',
         body: kind === 'structure'
@@ -976,10 +974,12 @@ export default function Dashboard(){
       setStatus('pending')
       const res = await api.post(endpoint, form, { headers: { 'Content-Type': 'multipart/form-data' } })
       if(kind === 'structure'){
+        setShowStructureImport(false)
         setStructureImportPreview(res.data)
         setStructureImportFile(null)
         setStatus('saved:structure-import')
       }else{
+        setShowCorperImport(false)
         setCorperImportPreview(res.data)
         setCorperImportFile(null)
         setStatus('saved:corper-import')
@@ -1015,12 +1015,12 @@ export default function Dashboard(){
       return true
     }catch(err){
       const payload = err?.response?.data
-      if(payload && typeof payload === 'object' && !Array.isArray(payload)){
+      if(payload && typeof payload === 'object' && !Array.isArray(payload) && Object.keys(payload).length > 0){
         setCorperFormErrors(payload)
+      }else{
+        setCorperFormErrors({ non_field_errors: [extractApiMessage(err, 'Failed to enroll corps member')] })
       }
-      const msg = err?.response?.data?.detail
-        || Object.values(err?.response?.data || {})?.[0]?.[0]
-        || err.message
+      const msg = extractApiMessage(err, 'Failed to enroll corps member')
       setStatus(`error:corper:${msg}`)
     }
     return false
@@ -1119,20 +1119,20 @@ export default function Dashboard(){
     if(clPage > clearanceTotalPages) setClPage(clearanceTotalPages)
   }, [clPage, clearanceTotalPages])
 
-  function fundWallet(){ setShowFund(true); setFundAmount('') }
+  function fundWallet(){ setStatus(null); setShowFund(true); setFundAmount('') }
 
   async function submitFund(){
     const raw = String(fundAmount || '').replace(/,/g, '')
     const amount = Number(raw)
-    if(!Number.isFinite(amount) || amount <= 0){ alert('Enter a valid amount'); return }
+    if(!Number.isFinite(amount) || amount <= 0){ setStatus('error:wallet-init:Enter a valid amount'); return }
     try{
       const callback = `${window.location.origin}/dashboard?paystack=1`
       const res = await api.post('/api/auth/wallet/paystack/initialize/', { email: me?.email, amount, callback_url: callback })
       const { authorization_url } = res.data || {}
-      if(!authorization_url){ alert('Failed to initialize payment'); return }
+      if(!authorization_url){ setStatus('error:wallet-init:Failed to initialize payment'); return }
       setShowFund(false)
       window.location.href = authorization_url
-    }catch(e){ alert('Failed to start payment') }
+    }catch(e){ setStatus('error:wallet-fund') }
   }
 
   // Wallet card + transactions; shared across roles
@@ -1563,6 +1563,7 @@ export default function Dashboard(){
 
   function QuerySection({ role }){
     const [showAddQuery, setShowAddQuery] = useState(false)
+    const [querySaving, setQuerySaving] = useState(false)
     const [qSearchOpen, setQSearchOpen] = useState(false)
     const [qQuery, setQQuery] = useState('')
     const [qPage, setQPage] = useState(1)
@@ -1747,7 +1748,7 @@ export default function Dashboard(){
 
         {showAddQuery && (
           <div className="dash-modal" onClick={()=>setShowAddQuery(false)}>
-            <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+            <PopupCard className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
               <div className="dash-modal-head">
                 <strong>New Query</strong>
                 <button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setShowAddQuery(false)}>Close</button>
@@ -1760,7 +1761,7 @@ export default function Dashboard(){
                   </div>
                   <div className="dash-modal-form">
                     <form onSubmit={async (e)=>{
-                      e.preventDefault(); setStatus('pending')
+                      e.preventDefault(); setQuerySaving(true)
                       const data = Object.fromEntries(new FormData(e.target))
                       try{
                         // Ensure corper is sent as an id (not empty string)
@@ -1773,7 +1774,7 @@ export default function Dashboard(){
                       }catch(err){
                         setQAlert({ type: 'danger', msg: extractErrMsg(err) })
                       }finally{
-                        setStatus(null)
+                        setQuerySaving(false)
                       }
                     }}>
                       <label className="form-label">Corper</label>
@@ -1787,14 +1788,14 @@ export default function Dashboard(){
                       <textarea className="form-control" name="message" rows="4" placeholder="Details" />
                       <div className="dash-modal-actions">
                         <div className="d-grid">
-                          <button className="btn btn-olive" disabled={isSaving}>{isSaving?'Saving…':'Create query'}</button>
+                          <button className="btn btn-olive" disabled={querySaving}>{querySaving?'Saving…':'Create query'}</button>
                         </div>
                       </div>
                     </form>
                   </div>
                 </div>
               </div>
-            </div>
+            </PopupCard>
           </div>
         )}
       </>
@@ -2358,7 +2359,7 @@ export default function Dashboard(){
       )}
       {showFund && (
         <div style={{position:'fixed', inset:0, background:'rgba(0,0,0,0.35)', zIndex:1050}} onClick={()=>setShowFund(false)}>
-          <div className="card shadow" style={{position:'absolute', top:'20%', left:'50%', transform:'translateX(-50%)', width:'min(420px, 92%)'}} onClick={e=>e.stopPropagation()}>
+          <PopupCard onRequestError={setStatus} error={status?.startsWith('error:wallet-init:') ? status.slice(18) : null} className="card shadow" style={{position:'absolute', top:'20%', left:'50%', transform:'translateX(-50%)', width:'min(420px, 92%)'}} onClick={e=>e.stopPropagation()}>
             <div className="card-header d-flex justify-content-between align-items-center">
               <strong>Fund Wallet</strong>
               <button className="btn btn-sm btn-outline-secondary" onClick={()=>setShowFund(false)}>Close</button>
@@ -2371,12 +2372,12 @@ export default function Dashboard(){
                 <button className="btn btn-olive" onClick={submitFund}>Continue</button>
               </div>
             </div>
-          </div>
+          </PopupCard>
         </div>
       )}
 	      {me?.role==='ORG' && announcement && (
 	        <div style={{position:'fixed', top:0, left:0, right:0, bottom:0, background:'rgba(0,0,0,0.35)', zIndex:1050}} onClick={()=>setAnnouncement(null)}>
-          <div className="card shadow" style={{position:'absolute', top:'15%', left:'50%', transform:'translateX(-50%)', width:'min(520px, 95%)'}} onClick={e=>e.stopPropagation()}>
+	          <PopupCard onRequestError={setStatus} className="card shadow" style={{position:'absolute', top:'15%', left:'50%', transform:'translateX(-50%)', width:'min(520px, 95%)'}} onClick={e=>e.stopPropagation()}>
             <div className="card-header d-flex justify-content-between align-items-center">
               <strong>{announcement.title || 'Notice'}</strong>
               <button className="btn btn-sm btn-outline-secondary" onClick={()=>setAnnouncement(null)}>Close</button>
@@ -2384,13 +2385,13 @@ export default function Dashboard(){
             <div className="card-body">
               <div style={{whiteSpace:'pre-wrap'}}>{announcement.message}</div>
             </div>
-          </div>
+          </PopupCard>
 	        </div>
 	      )}
 
         {showBranchGeoTour && me?.role === 'BRANCH' && (
           <div className="dash-modal" onClick={()=>setShowBranchGeoTour(false)}>
-            <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+            <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
               <div className="dash-modal-head">
                 <strong>Update your branch location</strong>
                 <button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>{
@@ -2430,13 +2431,13 @@ export default function Dashboard(){
                   </div>
                 </div>
               </div>
-            </div>
+            </PopupCard>
           </div>
         )}
 
         {showBranchTour && me?.role === 'BRANCH' && (
           <div className="dash-modal" onClick={()=>setShowBranchTour(false)}>
-            <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+            <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
               <div className="dash-modal-head">
                 <strong>Welcome</strong>
                 <button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setShowBranchTour(false)}>Close</button>
@@ -2471,13 +2472,13 @@ export default function Dashboard(){
                   </div>
                 </div>
               </div>
-            </div>
+            </PopupCard>
           </div>
         )}
 
         {showCorperTour && me?.role === 'CORPER' && (
           <div className="dash-modal" onClick={()=>setShowCorperTour(false)}>
-            <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+            <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
               <div className="dash-modal-head">
                 <strong>Welcome</strong>
                 <button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setShowCorperTour(false)}>Close</button>
@@ -2502,7 +2503,7 @@ export default function Dashboard(){
                   </div>
                 </div>
               </div>
-            </div>
+            </PopupCard>
           </div>
         )}
 	      {tourOpen && tourSteps[tourStep] && (
@@ -3626,7 +3627,7 @@ export default function Dashboard(){
                     setShowAddBranch(false)
                   }}
                 >
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>{forceStructureSetup ? 'Create Head Office' : 'Add Branch'}</strong>
                       <button
@@ -3741,13 +3742,13 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
 	              {showAddDepartment && (
 	                <div className="dash-modal" onClick={() => setShowAddDepartment(false)}>
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Add Department</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setShowAddDepartment(false)}>Close</button>
@@ -3775,13 +3776,13 @@ export default function Dashboard(){
 	                        </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
 	              {showAddUnit && (
 	                <div className="dash-modal" onClick={() => setShowAddUnit(false)}>
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Add Unit</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setShowAddUnit(false)}>Close</button>
@@ -3809,13 +3810,13 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
 	                </div>
 	              )}
 
 	              {showStructureImport && (
 	                <div className="dash-modal" onClick={() => setShowStructureImport(false)}>
-	                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+	                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
 	                    <div className="dash-modal-head">
 	                      <strong>Import Structure</strong>
 	                      <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setShowStructureImport(false)}>Close</button>
@@ -3849,13 +3850,13 @@ export default function Dashboard(){
 	                        </div>
 	                      </div>
 	                    </div>
-	                  </div>
+	                  </PopupCard>
 	                </div>
 	              )}
 
 	              {showAddHoliday && (
                 <div className="dash-modal" onClick={() => setShowAddHoliday(false)}>
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Add Holiday</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setShowAddHoliday(false)}>Close</button>
@@ -3897,13 +3898,13 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
               {editHoliday && editHolidayForm && (
                 <div className="dash-modal" onClick={() => setEditHoliday(null)}>
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Edit Holiday</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setEditHoliday(null)}>Close</button>
@@ -3977,13 +3978,13 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
               {showEditProfile && (
                 <div className="dash-modal" onClick={() => setShowEditProfile(false)}>
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Edit Organisation Profile</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setShowEditProfile(false)}>Close</button>
@@ -4120,13 +4121,13 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
               {editBranch && (
                 <div className="dash-modal" onClick={() => setEditBranch(null)}>
-                  <div className="dash-modal-card" onClick={(e) => e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e) => e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Edit Branch</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setEditBranch(null)}>
@@ -4226,13 +4227,13 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
               {editDepartment && (
                 <div className="dash-modal" onClick={() => setEditDepartment(null)}>
-                  <div className="dash-modal-card" onClick={(e) => e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e) => e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Edit Department</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setEditDepartment(null)}>
@@ -4278,13 +4279,13 @@ export default function Dashboard(){
 	                        </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
               {editUnit && (
                 <div className="dash-modal" onClick={() => setEditUnit(null)}>
-                  <div className="dash-modal-card" onClick={(e) => e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e) => e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Edit Unit</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setEditUnit(null)}>
@@ -4330,7 +4331,7 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
             </>
@@ -4487,7 +4488,7 @@ export default function Dashboard(){
 
                     {showBranchLocation && (
                       <div className="dash-modal" onClick={() => setShowBranchLocation(false)}>
-                        <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                        <PopupCard onRequestError={setStatus} error={status?.startsWith('error:branch-location:') ? status.split(':').slice(2).join(':') : null} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                           <div className="dash-modal-head">
                             <strong>Update Branch Location</strong>
                             <button className="btn btn-sm btn-outline-secondary" type="button" onClick={() => setShowBranchLocation(false)}>Close</button>
@@ -4519,7 +4520,7 @@ export default function Dashboard(){
                                 />
                               <div className="d-grid mt-3">
                                 <button className="btn btn-olive" type="button" disabled={isSaving} onClick={async()=>{
-                                  if(!branchLocationPos){ alert('Pick a location on the map first.'); return }
+                                  if(!branchLocationPos){ setStatus('error:branch-location:Pick a location on the map first.'); return }
                                   setStatus('pending')
                                   try{
                                     await api.put(`/api/auth/branches/${myBranch.id}/`, { latitude: branchLocationPos.lat, longitude: branchLocationPos.lng, name: myBranch.name, address: String(branchLocationAddress || '').trim() })
@@ -4535,7 +4536,7 @@ export default function Dashboard(){
                             </div>
                           </div>
                           </div>
-                        </div>
+                        </PopupCard>
                       </div>
                     )}
                   </>
@@ -4750,7 +4751,7 @@ export default function Dashboard(){
 
 	              {showCorperImport && (
 	                <div className="dash-modal" onClick={()=>setShowCorperImport(false)}>
-	                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+	                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
 	                    <div className="dash-modal-head">
 	                      <strong>Import Corpers</strong>
 	                      <button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setShowCorperImport(false)}>Close</button>
@@ -4784,13 +4785,13 @@ export default function Dashboard(){
 	                        </div>
 	                      </div>
 	                    </div>
-	                  </div>
+	                  </PopupCard>
 	                </div>
 	              )}
 
 	              {showAddCorper && (
 	                <div className="dash-modal" onClick={()=>setShowAddCorper(false)}>
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Add Corper</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setShowAddCorper(false)}>Close</button>
@@ -4806,7 +4807,10 @@ export default function Dashboard(){
                           </ul>
                         </div>
                         <div className="dash-modal-form">
-                          <form onSubmit={async (e)=>{ const ok = await createCorper(e); if(ok) setShowAddCorper(false) }}>
+                          <form
+                            onSubmit={async (e)=>{ const ok = await createCorper(e); if(ok) setShowAddCorper(false) }}
+                            onChangeCapture={(e)=>clearFieldError(setCorperFormErrors, e.target.name)}
+                          >
                             <div className="dash-form-section">
                               <div className="dash-form-title">Basic Details</div>
                               <div className="row g-2">
@@ -4849,7 +4853,23 @@ export default function Dashboard(){
                                 </div>
                                 <div className="col-12 col-md-4">
                                   <label className="form-label">State Code</label>
-                                  <input className="form-control" name="state_code" placeholder="AA/00A/0000" required />
+                                  <input
+                                    className={`form-control ${corperFormErrors?.state_code ? 'is-invalid' : ''}`}
+                                    name="state_code"
+                                    placeholder="AA/00A/0000"
+                                    required
+                                    autoCapitalize="characters"
+                                    autoCorrect="off"
+                                    spellCheck={false}
+                                    aria-invalid={Boolean(corperFormErrors?.state_code)}
+                                    aria-describedby={corperFormErrors?.state_code ? 'corper-state-code-error' : undefined}
+                                    onChange={(e)=>{ e.target.value = e.target.value.toUpperCase() }}
+                                  />
+                                  {corperFormErrors?.state_code && (
+                                    <div className="invalid-feedback" id="corper-state-code-error">
+                                      {fieldError(corperFormErrors, 'state_code')}
+                                    </div>
+                                  )}
                                   <div className="form-text">Format: `AA/00A/0000`</div>
                                 </div>
                                 <div className="col-12 col-md-4">
@@ -4908,13 +4928,13 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
               {editCorper && editCorperForm && (
                 <div className="dash-modal" onClick={()=>setEditCorper(null)}>
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Edit Corper</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setEditCorper(null)}>Close</button>
@@ -4974,7 +4994,7 @@ export default function Dashboard(){
                                 </div>
                                 <div className="col-12 col-md-4">
                                   <label className="form-label">State Code</label>
-                                  <input className="form-control" value={editCorperForm.state_code} onChange={(e)=>setEditCorperForm(p=>({ ...p, state_code: e.target.value }))} required />
+                                  <input className="form-control" value={editCorperForm.state_code} onChange={(e)=>setEditCorperForm(p=>({ ...p, state_code: e.target.value.toUpperCase() }))} autoCapitalize="characters" autoCorrect="off" spellCheck={false} required />
                                 </div>
                                 <div className="col-12 col-md-4">
                                   <label className="form-label">Passing Out Date</label>
@@ -5029,13 +5049,13 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 
               {selectedCorper && (
                 <div className="dash-modal" onClick={()=>setSelectedCorper(null)}>
-                  <div className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
+                  <PopupCard onRequestError={setStatus} className="dash-modal-card" onClick={(e)=>e.stopPropagation()}>
                     <div className="dash-modal-head">
                       <strong>Corper Details</strong>
                       <button className="btn btn-sm btn-outline-secondary" type="button" onClick={()=>setSelectedCorper(null)}>Close</button>
@@ -5085,7 +5105,7 @@ export default function Dashboard(){
                         </div>
                       </div>
                     </div>
-                  </div>
+                  </PopupCard>
                 </div>
               )}
 

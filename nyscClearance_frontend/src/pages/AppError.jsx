@@ -42,7 +42,7 @@ export function AppErrorPage({
         <p className="text-muted mb-0">{message}</p>
         <SupportActions showRetry={showRetry} onRetry={onRetry} />
         <div className="app-error-help mt-4">
-          <strong>Need help?</strong> Email <a href="mailto:admin@sahabs.tech">admin@sahabs.tech</a> or call{' '}
+          <strong>Need help?</strong> Email <a href="mailto:admin@sahaabs.com">admin@sahaabs.com</a> or call{' '}
           <a href="tel:+2347082505053">+2347082505053</a>.
         </div>
       </div>

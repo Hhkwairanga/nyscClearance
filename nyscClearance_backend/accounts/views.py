@@ -98,7 +98,7 @@ def _frontend_origin_allowed(origin):
     try:
         parsed = urlparse(origin)
         root_domain = getattr(settings, 'ROOT_DOMAIN', 'nyscclearance.com')
-        legacy_frontend = getattr(settings, 'LEGACY_FRONTEND_HOSTNAME', 'nyscclearance.sahabs.tech')
+        legacy_frontend = getattr(settings, 'LEGACY_FRONTEND_HOSTNAME', 'nyscclearance.sahaabs.com')
         host = (parsed.hostname or '').lower()
         return parsed.scheme == 'https' and (
             (root_domain and (host == root_domain or host.endswith(f'.{root_domain}'))) or
@@ -4193,7 +4193,7 @@ class SubscriptionInitializeView(APIView):
 
         original, discount_amount, charged = _discounted_subscription_amount(plan, billing_cycle)
         if str(plan.code or '').upper() == 'ENTERPRISE' and original <= 0:
-            return Response({'detail': 'Contact us for Enterprise pricing at admin@sahabs.tech or +2347082505053.'}, status=400)
+            return Response({'detail': 'Contact us for Enterprise pricing at admin@sahaabs.com or +2347082505053.'}, status=400)
         reference = f"SUB-{request.user.id}-{uuid.uuid4().hex[:18]}".upper()
         payment = SubscriptionPayment.objects.create(
             org=request.user,

@@ -95,8 +95,8 @@ DEPLOYMENT_VERSION = (os.getenv('DEPLOYMENT_VERSION', '').strip() or _read_deplo
 ROOT_DOMAIN = os.getenv('APP_ROOT_DOMAIN', 'nyscclearance.com').strip().strip('.')
 API_HOSTNAME = os.getenv('APP_API_HOSTNAME', f'api.{ROOT_DOMAIN}').strip()
 ROOT_DOMAIN_REGEX = ROOT_DOMAIN.replace('.', r'\.')
-LEGACY_FRONTEND_HOSTNAME = os.getenv('APP_LEGACY_FRONTEND_HOSTNAME', 'nyscclearance.sahabs.tech').strip()
-LEGACY_API_HOSTNAME = os.getenv('APP_LEGACY_API_HOSTNAME', 'api.sahabs.tech').strip()
+LEGACY_FRONTEND_HOSTNAME = os.getenv('APP_LEGACY_FRONTEND_HOSTNAME', 'nyscclearance.sahaabs.com').strip()
+LEGACY_API_HOSTNAME = os.getenv('APP_LEGACY_API_HOSTNAME', 'api.sahaabs.com').strip()
 PRODUCTION_ALLOWED_HOSTS = [ROOT_DOMAIN, f'.{ROOT_DOMAIN}', API_HOSTNAME, LEGACY_API_HOSTNAME]
 ALLOWED_HOSTS = _csv_env('DJANGO_ALLOWED_HOSTS', ['*'] if DEBUG else PRODUCTION_ALLOWED_HOSTS)
 # If still empty in development (e.g., empty env var), use standard dev hosts
@@ -279,7 +279,7 @@ SESSION_COOKIE_SECURE = _bool_env('DJANGO_SESSION_COOKIE_SECURE', not DEBUG)
 CSRF_COOKIE_SECURE = _bool_env('DJANGO_CSRF_COOKIE_SECURE', not DEBUG)
 
 # Optional cookie domains. In production, default to the parent domain of FRONTEND_URL so
-# staging on sahabs.tech uses .sahabs.tech and production uses .nyscclearance.com.
+# staging on sahaabs.com uses .sahaabs.com and production uses .nyscclearance.com.
 _DEFAULT_COOKIE_DOMAIN = None if DEBUG else _parent_cookie_domain_from_url(FRONTEND_URL)
 SESSION_COOKIE_DOMAIN = os.getenv('DJANGO_SESSION_COOKIE_DOMAIN') or _DEFAULT_COOKIE_DOMAIN
 CSRF_COOKIE_DOMAIN = os.getenv('DJANGO_CSRF_COOKIE_DOMAIN') or _DEFAULT_COOKIE_DOMAIN

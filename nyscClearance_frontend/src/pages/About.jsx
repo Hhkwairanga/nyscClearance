@@ -19,7 +19,7 @@ export default function About(){
                 </div>
                 <div className="d-flex gap-2">
                   <Link to="/contact" className="btn btn-outline-secondary btn-sm">Contact support</Link>
-                  <a href="https://home.sahabs.tech" target="_blank" rel="noreferrer" className="btn btn-olive btn-sm">Explore Sahabs</a>
+                  <a href="https://home.sahaabs.com" target="_blank" rel="noreferrer" className="btn btn-olive btn-sm">Explore Sahabs</a>
                 </div>
               </div>
 
@@ -70,7 +70,7 @@ export default function About(){
 
               <h2 className="h5 mb-2">Support</h2>
               <p className="mb-0">
-                Need help or want a tailored setup? Reach us at <a href="mailto:admin@sahabs.tech">admin@sahabs.tech</a> or call{' '}
+                Need help or want a tailored setup? Reach us at <a href="mailto:admin@sahaabs.com">admin@sahaabs.com</a> or call{' '}
                 <a href="tel:+2347082505053">+2347082505053</a>.
               </p>
             </div>

@@ -1,7 +1,7 @@
 const ROOT_DOMAIN = (import.meta.env?.VITE_ROOT_DOMAIN || 'nyscclearance.com').replace(/^\.+|\.+$/g, '')
 const API_SUBDOMAIN = import.meta.env?.VITE_API_SUBDOMAIN || 'api'
-const LEGACY_FRONTEND_HOST = (import.meta.env?.VITE_LEGACY_FRONTEND_HOST || 'nyscclearance.sahabs.tech').toLowerCase()
-const LEGACY_API_BASE = (import.meta.env?.VITE_LEGACY_API_BASE || 'https://api.sahabs.tech').replace(/\/$/, '')
+const LEGACY_FRONTEND_HOST = (import.meta.env?.VITE_LEGACY_FRONTEND_HOST || 'nyscclearance.sahaabs.com').toLowerCase()
+const LEGACY_API_BASE = (import.meta.env?.VITE_LEGACY_API_BASE || 'https://api.sahaabs.com').replace(/\/$/, '')
 
 function currentHost(){
   try{ return window.location.hostname.toLowerCase() }catch{ return '' }

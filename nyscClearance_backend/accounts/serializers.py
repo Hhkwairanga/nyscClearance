@@ -1,4 +1,5 @@
 from django.contrib.auth import get_user_model
+from collections.abc import Mapping
 from django.core.mail import send_mail
 from datetime import time
 import logging
@@ -452,6 +453,15 @@ class CorpMemberSerializer(serializers.ModelSerializer):
             'branch', 'department', 'unit', 'cds_day', 'organization_id', 'face_encoding'
         )
         read_only_fields = ('face_encoding',)
+
+    def to_internal_value(self, data):
+        if not isinstance(data, Mapping):
+            return super().to_internal_value(data)
+        data = data.copy()
+        state_code = data.get('state_code')
+        if isinstance(state_code, str):
+            data['state_code'] = state_code.strip().upper()
+        return super().to_internal_value(data)
 
     def validate(self, attrs):
         # For organization users, branch is required. For branch admins, default later.

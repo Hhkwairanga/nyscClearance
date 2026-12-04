@@ -85,7 +85,7 @@ export default function App(){
 	            {isAuthed && showLoggedInNav && (
 	            <div className="d-none d-lg-flex align-items-center gap-3 me-3">
 	              <Link className="nav-link px-0 text-white-50" to="/about">About</Link>
-	              <a className="nav-link px-0 text-white-50" href="https://home.sahabs.tech" target="_blank" rel="noreferrer">Services</a>
+	              <a className="nav-link px-0 text-white-50" href="https://home.sahaabs.com" target="_blank" rel="noreferrer">Services</a>
 	              <Link className="nav-link px-0 text-white-50" to="/contact">Help</Link>
 	            </div>
 	            )}

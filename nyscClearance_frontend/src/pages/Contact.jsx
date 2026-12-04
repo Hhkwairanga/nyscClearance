@@ -2,7 +2,7 @@ import React from 'react'
 import { Link } from 'react-router-dom'
 import { CalendarDays, Mail, MessageCircle, Phone } from 'lucide-react'
 
-const CONTACT_EMAIL = 'admin@sahabs.tech'
+const CONTACT_EMAIL = 'admin@sahaabs.com'
 const CONTACT_PHONE = '+2347082505053'
 
 export default function Contact(){

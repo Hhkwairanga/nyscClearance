@@ -496,7 +496,7 @@ export default function Landing() {
             </Link>
           </div>
           <div className="small text-muted mt-3">
-            Email <a className="auth-link" href="mailto:admin@sahabs.tech">admin@sahabs.tech</a> or call{' '}
+            Email <a className="auth-link" href="mailto:admin@sahaabs.com">admin@sahaabs.com</a> or call{' '}
             <a className="auth-link" href="tel:+2347082505053">+2347082505053</a>
           </div>
         </div>
